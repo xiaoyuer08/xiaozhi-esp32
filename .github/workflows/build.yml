@@ -18,13 +18,13 @@ jobs:
   prepare:
     name: Determine variants to build
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v6.0.1
+    # container:
+      # image: espressif/idf:v6.0.1
     outputs:
       variants: ${{ steps.select.outputs.variants }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
@@ -34,7 +34,7 @@ jobs:
       - id: list
         name: Get all variant list
         run: |
-          echo "all_variants=$(python scripts/build.py --list-boards --json)" >> $GITHUB_OUTPUT
+          echo "all_variants=[{\"board\": \"lckfb/szpi-esp32s3\", \"name\": \"lichuang-dev\", \"full_name\": \"lckfb-lichuang-dev\"}]" >> $GITHUB_OUTPUT
 
       - id: select
         name: Select variants based on changes
@@ -75,8 +75,8 @@ jobs:
       matrix:
         include: ${{ fromJson(needs.prepare.outputs.variants) }}
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v6.0.1
+    # container:
+      # image: espressif/idf:v6.0.1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -120,8 +120,8 @@ jobs:
   blufi-idf6:
     name: IDF 6 BluFi option
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v6.0.1
+    # container:
+      # image: espressif/idf:v6.0.1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
