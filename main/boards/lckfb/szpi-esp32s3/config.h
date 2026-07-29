@@ -25,19 +25,37 @@
 #define VOLUME_UP_BUTTON_GPIO   GPIO_NUM_NC
 #define VOLUME_DOWN_BUTTON_GPIO GPIO_NUM_NC
 
-#define DISPLAY_WIDTH   320
-#define DISPLAY_HEIGHT  240
-#define DISPLAY_MIRROR_X true
-#define DISPLAY_MIRROR_Y false
-#define DISPLAY_SWAP_XY true
+/* =========================================
+   ST7735S 1.8" 128x160 配置
+   接线（祺芯耀 N16R8 → ST7735S）:
+     SCL  → GPIO8
+     SDA  → GPIO18
+     CS   → GPIO5
+     DC   → GPIO4
+     RST  → GPIO3
+     BL   → GPIO42（复用原背光）
+   ========================================= */
+#define DISPLAY_WIDTH       128
+#define DISPLAY_HEIGHT      160
+#define DISPLAY_MIRROR_X    true
+#define DISPLAY_MIRROR_Y    false
+#define DISPLAY_SWAP_XY     false
 
-#define DISPLAY_OFFSET_X  0
-#define DISPLAY_OFFSET_Y  0
+#define DISPLAY_OFFSET_X    0
+#define DISPLAY_OFFSET_Y    0
 
-#define DISPLAY_BACKLIGHT_PIN GPIO_NUM_42
+#define DISPLAY_BACKLIGHT_PIN           GPIO_NUM_42
 #define DISPLAY_BACKLIGHT_OUTPUT_INVERT true
 
-/* Camera pins */
+/* ST7735S SPI 引脚 */
+#define ST7735S_SPI_HOST       SPI3_HOST
+#define ST7735S_MOSI_GPIO      GPIO_NUM_18
+#define ST7735S_SCLK_GPIO      GPIO_NUM_8
+#define ST7735S_CS_GPIO        GPIO_NUM_5
+#define ST7735S_DC_GPIO        GPIO_NUM_4
+#define ST7735S_RST_GPIO       GPIO_NUM_3
+
+/* Camera pins (unchanged) */
 #define CAMERA_PIN_PWDN GPIO_NUM_NC
 #define CAMERA_PIN_RESET GPIO_NUM_NC
 #define CAMERA_PIN_XCLK GPIO_NUM_5
@@ -57,6 +75,5 @@
 #define CAMERA_PIN_PCLK GPIO_NUM_7
 
 #define XCLK_FREQ_HZ 20000000
-
 
 #endif // _BOARD_CONFIG_H_
