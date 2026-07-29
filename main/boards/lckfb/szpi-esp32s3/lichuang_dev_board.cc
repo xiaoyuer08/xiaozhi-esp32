@@ -18,6 +18,9 @@
 #include <esp_lvgl_port.h>
 #include <lvgl.h>
 
+// ST7735S 自定义面板驱动
+#include "st7735s_panel.h"
+
 #define TAG "LichuangDevBoard"
 
 class Pca9557 : public I2cDevice {
@@ -91,13 +94,13 @@ private:
 
     void InitializeSpi() {
         spi_bus_config_t buscfg = {};
-        buscfg.mosi_io_num = GPIO_NUM_40;
+        buscfg.mosi_io_num = ST7735S_MOSI_GPIO;
         buscfg.miso_io_num = GPIO_NUM_NC;
-        buscfg.sclk_io_num = GPIO_NUM_41;
+        buscfg.sclk_io_num = ST7735S_SCLK_GPIO;
         buscfg.quadwp_io_num = GPIO_NUM_NC;
         buscfg.quadhd_io_num = GPIO_NUM_NC;
         buscfg.max_transfer_sz = DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(uint16_t);
-        ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &buscfg, SPI_DMA_CH_AUTO));
+        ESP_ERROR_CHECK(spi_bus_initialize(ST7735S_SPI_HOST, &buscfg, SPI_DMA_CH_AUTO));
     }
 
     void InitializeButtons() {
@@ -135,34 +138,36 @@ private:
 #endif
     }
 
-    void InitializeSt7789Display() {
+    void InitializeSt7735sDisplay() {
         esp_lcd_panel_io_handle_t panel_io = nullptr;
         esp_lcd_panel_handle_t panel = nullptr;
-        // 液晶屏控制IO初始化
         ESP_LOGD(TAG, "Install panel IO");
+
+        // 配置 SPI 面板 IO
         esp_lcd_panel_io_spi_config_t io_config = {};
-        io_config.cs_gpio_num = GPIO_NUM_NC;
-        io_config.dc_gpio_num = GPIO_NUM_39;
-        io_config.spi_mode = 2;
-        io_config.pclk_hz = 80 * 1000 * 1000;
+        io_config.cs_gpio_num = ST7735S_CS_GPIO;
+        io_config.dc_gpio_num = ST7735S_DC_GPIO;
+        io_config.spi_mode = 0;                       // ST7735S uses SPI mode 0
+        io_config.pclk_hz = 40 * 1000 * 1000;          // 40MHz max for ST7735S
         io_config.trans_queue_depth = 10;
         io_config.lcd_cmd_bits = 8;
         io_config.lcd_param_bits = 8;
-        ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(SPI3_HOST, &io_config, &panel_io));
+        ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(ST7735S_SPI_HOST, &io_config, &panel_io));
 
-        // 初始化液晶屏驱动芯片ST7789
-        ESP_LOGD(TAG, "Install LCD driver");
+        // 初始化 ST7735S 驱动
+        ESP_LOGD(TAG, "Install ST7735S LCD driver");
         esp_lcd_panel_dev_config_t panel_config = {};
-        panel_config.reset_gpio_num = GPIO_NUM_NC;
+        panel_config.reset_gpio_num = ST7735S_RST_GPIO;
         panel_config.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
         panel_config.bits_per_pixel = 16;
-        ESP_ERROR_CHECK(esp_lcd_new_panel_st7789(panel_io, &panel_config, &panel));
-        
+        ESP_ERROR_CHECK(esp_lcd_new_panel_st7735s(panel_io, &panel_config, &panel));
+
+        // 硬件复位（由 ST7735S_RST_GPIO 控制）
         esp_lcd_panel_reset(panel);
-        pca9557_->SetOutputState(0, 0);
+        pca9557_->SetOutputState(0, 0);  // LCD power on
 
         esp_lcd_panel_init(panel);
-        esp_lcd_panel_invert_color(panel, true);
+        esp_lcd_panel_invert_color(panel, false);      // ST7735S 通常不需要反转
         esp_lcd_panel_swap_xy(panel, DISPLAY_SWAP_XY);
         esp_lcd_panel_mirror(panel, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y);
         esp_lcd_panel_disp_on_off(panel, true);
@@ -171,7 +176,8 @@ private:
         display_ = new emote::EmoteDisplay(panel, panel_io, DISPLAY_WIDTH, DISPLAY_HEIGHT);
 #else
         display_ = new SpiLcdDisplay(panel_io, panel,
-            DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+            DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
+            DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
 #endif
     }
 
@@ -277,7 +283,7 @@ public:
     LichuangDevBoard() : boot_button_(BOOT_BUTTON_GPIO) {
         InitializeI2c();
         InitializeSpi();
-        InitializeSt7789Display();
+        InitializeSt7735sDisplay();
         InitializeTouch();
         InitializeButtons();
         InitializeCamera();
